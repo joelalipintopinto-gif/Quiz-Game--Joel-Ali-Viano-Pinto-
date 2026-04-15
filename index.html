@@ -1,0 +1,228 @@
+<!DOCTYPE html><html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game - Joel Ali Viano Pinto</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background: linear-gradient(-45deg, #0f172a, #1e1b4b, #4c1d95, #0ea5e9);
+      background-size: 400% 400%;
+      animation: gradientBG 12s ease infinite;
+      color: white;
+    }@keyframes gradientBG {
+  0% {background-position: 0% 50%;}
+  50% {background-position: 100% 50%;}
+  100% {background-position: 0% 50%;}
+}
+
+.bg-name {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  place-items: center;
+  opacity: 0.10;
+  font-weight: 900;
+  font-size: 32px;
+  transform: rotate(-15deg);
+  pointer-events: none;
+  text-align: center;
+}
+
+.container {
+  background: rgba(0,0,0,0.65);
+  padding: 20px;
+  border-radius: 20px;
+  width: 90%;
+  max-width: 600px;
+  z-index: 2;
+  box-shadow: 0 0 25px rgba(0,0,0,0.5);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+button.option {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #1f2937;
+  color: white;
+  transition: 0.2s;
+}
+
+button.option:hover {
+  background: #374151;
+}
+
+button.next {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #16a34a;
+  color: white;
+  cursor: pointer;
+}
+
+button.next:hover {
+  background: #15803d;
+}
+
+  </style>
+</head>
+<body><div class="bg-name">
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+  <div>Joel Ali Viano Pinto</div>
+</div><div class="container">  <div class="top">
+    <span id="questionCount"></span>
+    <span id="timer"></span>
+    <span id="lives"></span>
+  </div>  <h3 id="question">Carregando...</h3>  <div id="options"></div><button class="next" onclick="nextQuestion()">Pular</button>
+
+  <p id="score"></p></div><script>
+
+// 🔊 SOM DE ACERTO E ERRO
+function playSound(type){
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.type = "sine";
+
+  if(type === 'correct'){
+    osc.frequency.value = 800;
+  } else {
+    osc.frequency.value = 200;
+  }
+
+  gain.gain.setValueAtTime(0.3, ctx.currentTime);
+  osc.start();
+
+  setTimeout(() => {
+    osc.stop();
+    ctx.close();
+  }, 200);
+}
+
+const base = [
+  { q: "Qual é a capital de Moçambique?", a: "Maputo" },
+  { q: "2 + 2 = ?", a: "4" },
+  { q: "Qual é a língua oficial de Moçambique?", a: "Português" },
+  { q: "Quantos dias tem um ano comum?", a: "365" },
+  { q: "Qual planeta é Marte?", a: "Marte" },
+  { q: "Qual é a fórmula da água?", a: "H2O" },
+  { q: "Quem descobriu a gravidade?", a: "Newton" },
+  { q: "Quanto é 12 x 8?", a: "96" },
+  { q: "Raiz quadrada de 144?", a: "12" }
+];
+
+let questions = [];
+for (let i = 0; i < 1000; i++) {
+  let b = base[i % base.length];
+  questions.push(b);
+}
+
+let index = 0;
+let score = 0;
+let lives = 3;
+let time = 30;
+
+function shuffle(arr){
+  return arr.sort(() => Math.random() - 0.5);
+}
+
+function generateOptions(correct){
+  let options = [correct];
+  while(options.length < 4){
+    let rand = base[Math.floor(Math.random() * base.length)].a;
+    if(!options.includes(rand)) options.push(rand);
+  }
+  return shuffle(options);
+}
+
+function loadQuestion(){
+  if(index >= questions.length || lives <= 0){
+    document.getElementById("question").innerText = "Fim do Quiz 🎉";
+    document.getElementById("options").innerHTML = "";
+    return;
+  }
+
+  let q = questions[index];
+
+  document.getElementById("question").innerText = q.q;
+  document.getElementById("questionCount").innerText = `Q ${index+1}/1000`;
+  document.getElementById("lives").innerText = `❤️ ${lives}`;
+  document.getElementById("score").innerText = `Pontuação: ${score}`;
+
+  let options = generateOptions(q.a);
+
+  document.getElementById("options").innerHTML = options.map(o =>
+    `<button class='option' onclick="checkAnswer('${o}')">${o}</button>`
+  ).join('');
+}
+
+function checkAnswer(ans){
+  if(ans === questions[index].a){
+    score++;
+    playSound('correct');
+  } else {
+    lives--;
+    playSound('wrong');
+  }
+  index++;
+  time = 30;
+  loadQuestion();
+}
+
+function nextQuestion(){
+  lives--;
+  index++;
+  time = 30;
+  loadQuestion();
+}
+
+setInterval(() => {
+  if(lives <= 0) return;
+  time--;
+  document.getElementById("timer").innerText = `⏱ ${time}s`;
+
+  if(time <= 0){
+    nextQuestion();
+    time = 30;
+  }
+}, 1000);
+
+loadQuestion();
+
+</script></body>
+</html>
